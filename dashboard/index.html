@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantitative Stock Analysis Dashboard</title>
+    <meta name="description" content="Interactive dashboard for stock portfolio allocation and forecasts.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar glass-panel">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8M16 3v4M8 3v4M3 10h18M18 16l3 3m0 0l-3 3m3-3h-8"/></svg>
+                </div>
+                <h1>StockGro<span>.Analytics</span></h1>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M18 9l-5 5-3-3-5 5"/></svg>
+                    Overview
+                </a>
+                <a href="#forecasts" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
+                    Forecasts
+                </a>
+                <a href="#allocation" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                    Allocation
+                </a>
+                <a href="#risk" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    Risk & Trend
+                </a>
+                <a href="#performance" class="nav-item">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    Performance
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <div class="content-wrapper">
+            <main class="main-content">
+                <header class="topbar">
+                    <div class="header-text">
+                        <h2>Portfolio Dashboard</h2>
+                        <p class="subtitle">AI-Driven Quantitative Insights</p>
+                    </div>
+                </header>
+
+                <!-- Loading Indicator -->
+                <div id="loader" class="loader-container">
+                    <div class="spinner"></div>
+                    <p>Loading market data...</p>
+                </div>
+
+                <!-- Dashboard Grid -->
+                <div id="dashboard-grid" class="grid-layout hidden">
+                    
+                    <div class="charts-row">
+                        <!-- Forecast Plot -->
+                        <div id="forecasts" class="chart-card glass-panel span-2">
+                            <div class="card-header">
+                                <h3>5-Day Forecasts</h3>
+                                <select id="forecast-selector" class="custom-select">
+                                    <option value="">Select Asset...</option>
+                                </select>
+                            </div>
+                            <div class="chart-wrapper" style="height: 300px;">
+                                <canvas id="forecastChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Portfolio Allocation -->
+                        <div id="allocation" class="chart-card glass-panel">
+                            <div class="card-header">
+                                <h3>Optimal Allocation</h3>
+                            </div>
+                            <div class="chart-wrapper doughnut-wrapper">
+                                <canvas id="allocationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-row">
+                        <!-- Interactive Performance Form -->
+                        <div id="interactive-tracker" class="chart-card glass-panel span-3" style="grid-column: span 3;">
+                            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                                <h3>Interactive Performance Tracker</h3>
+                                <div style="display: flex; gap: 10px;">
+                                    <button id="calc-perf-btn" class="action-btn">Calculate Performance</button>
+                                    <button id="download-csv-btn" class="action-btn outline-btn">Download CSV</button>
+                                </div>
+                            </div>
+                            <div class="tracker-form-container" style="overflow-x: auto;">
+                                <table class="tracker-table" id="tracker-table" style="width: 100%; text-align: left; border-collapse: collapse;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                            <th style="padding: 10px;">Stock</th>
+                                            <th style="padding: 10px;">Quantity</th>
+                                            <th style="padding: 10px;">Buy Price</th>
+                                            <th style="padding: 10px;">Actual Day 1</th>
+                                            <th style="padding: 10px;">Actual Day 2</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tracker-tbody">
+                                        <!-- JS will populate rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <!-- Overall Metrics Summary (as requested by user) -->
+                            <div id="overall-metrics-summary" style="margin-top: 20px; padding: 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                                <h4 style="margin-bottom: 15px; color: var(--primary); font-size: 1.1rem;">Overall Performance Summary</h4>
+                                <div style="font-size: 1.05rem; line-height: 1.8; font-weight: 500; font-family: monospace;">
+                                    <div id="summary-rmse">RMSE = --</div>
+                                    <div id="summary-mae">MAE = --</div>
+                                    <div id="summary-mape">MAPE = --</div>
+                                    <div id="summary-dir-acc">Directional Accuracy = --</div>
+                                    <div id="summary-port-return">Portfolio Return = --</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-row">
+                        <!-- Real Performance -->
+                        <div id="performance" class="chart-card glass-panel span-2">
+                            <div class="card-header">
+                                <h3>Real Performance Tracking (Actual vs Predicted)</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Model Metrics (Bar) -->
+                        <div id="metrics" class="chart-card glass-panel">
+                            <div class="card-header">
+                                <h3>Model Accuracy (MAPE)</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="metricsChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-row">
+                        <!-- Trend and Volatility -->
+                        <div id="risk" class="chart-card glass-panel">
+                            <div class="card-header">
+                                <h3>Risk & Trend Analysis</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="volatilityTrendChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Risk-Return Scatter Plot -->
+                        <div id="risk-return" class="chart-card glass-panel">
+                            <div class="card-header">
+                                <h3>Risk vs. Return Profile</h3>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="riskReturnChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-row">
+                        <!-- Correlation Heatmap -->
+                        <div id="heatmap" class="chart-card glass-panel span-2">
+                            <div class="card-header">
+                                <h3>Correlation Matrix</h3>
+                            </div>
+                            <div class="chart-wrapper" id="correlationContainer">
+                                <!-- HTML Heatmap injected here -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </main>
+
+            <!-- User Portfolio Sidebar Column -->
+            <aside class="user-column glass-panel hidden" id="user-column">
+                <div class="user-header">
+                    <div class="user-profile">
+                        <div class="avatar">U</div>
+                        <div class="user-info">
+                            <h4>My Portfolio</h4>
+                            <p>Live Tracking</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="portfolio-summary">
+                    <p class="kpi-label">Total Allocated</p>
+                    <h3 class="kpi-value" id="total-allocated">--</h3>
+                    
+                    <p class="kpi-label" style="margin-top:20px;">Real PnL (INR)</p>
+                    <h3 class="kpi-value highlight-pnl" id="total-pnl">--</h3>
+                </div>
+
+                <div class="holdings-section">
+                    <h4>Current Holdings</h4>
+                    <div class="holdings-list" id="holdings-list">
+                        <!-- Holdings injected here -->
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- App Logic -->
+    <script src="js/app.js"></script>
+</body>
+</html>
